@@ -22,6 +22,9 @@
 
 #include "Particle.h"
 #include <iostream>
+
+#include <string>
+
 namespace particles {
 class Nanoparticle;
 /**
@@ -38,6 +41,9 @@ private:
     double m_delay;     // factor for faster traveling speed.
     int m_got_detected; // counts up when particle was detected by nanobot
     double m_detectionRadius;
+    //fin
+    std::string m_hormoneType{};
+    double      m_injectionTimeSeconds{0.0};
 
 public:
     /// Constructor to initialize values of all variables.
@@ -76,6 +82,13 @@ public:
     double GetDetectionRadius();
 
     void SetDetectionRadius(double value);
+
+    //Fin
+    void SetHormoneType(const std::string& t) { m_hormoneType = t; }
+    const std::string& GetHormoneType() const { return m_hormoneType; }
+
+    void SetInjectionTimeSeconds(double t) { m_injectionTimeSeconds = t; }
+    double GetInjectionTimeSeconds() const { return m_injectionTimeSeconds; }
 };
 }; // namespace particles
 #endif

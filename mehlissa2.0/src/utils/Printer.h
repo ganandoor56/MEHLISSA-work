@@ -34,11 +34,12 @@ class Printer {
 private:
     ofstream output;
     ofstream gwOutput;
+    ofstream inputLog;
     int particlePrintMode;
 
 public:
     Printer(int particleMode);
-    Printer(int particleMode, string simFile, string gwFile);
+    Printer(int particleMode, string simFile, string gwFile, string inputfile);
 
     ~Printer();
 
@@ -48,7 +49,11 @@ public:
     /// Prints transposed/translated nanobots in the BloodVessel to a csv file.
     void PrintParticles(list<shared_ptr<Particle>> nbl, int vesselID);
 
-    void PrintGateway(int vesselID, int cancerCellNumber, int carTCellNumber);
+    void PrintGateway(int vesselID, int cancerCellNumber, int tumorDNANumber, int cancerHormoneNumber);
+    
+    /// Logs CancerCell injection events to CSV file
+    /// Format: Time,VesselID,NumberOfCells
+    void LogCancerCellInjection(double time, int vesselID, int numberOfCells);
 
     // Debug Function, currently not used
     void PrintInTerminal(vector<shared_ptr<Bloodstream>> streamsOfVessel,

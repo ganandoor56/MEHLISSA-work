@@ -22,6 +22,8 @@
 
 #include "BloodVessel.h"
 #include "../particles/CancerCell.h"
+#include "../particles/TumorDNA.h"
+#include "../particles/CancerHormone.h"
 #include "../particles/CarTCell.h"
 #include "../particles/Particle.h"
 #include "../particles/Nanocollector.h"
@@ -44,6 +46,15 @@ using namespace particles;
 using namespace utils;
 
 namespace bloodcircuit {
+
+// Tumor growth model types
+enum GrowthModelType {
+    LINEAR_SHRINKAGE,      // Model 2: dT/dt = kg - d·T
+    EXPONENTIAL_SHRINKAGE, // Model 4: dT/dt = kg·T - d·T
+    LOGISTIC_GROWTH,       // Model 5: dT/dt = kg·T·(1 - T/Tmax)
+    MULTI_MODEL            // All three models running in parallel
+};
+
 /**
  * \brief BloodCircuit holds all BloodVessels of the bodymodel of a female:
  * hight 1.72m, weight 69kg, age 29.
@@ -63,8 +74,31 @@ private:
     map<int, shared_ptr<BloodVessel>> m_bloodvessels;
 
     shared_ptr<Printer> printer;
+    
+    // Multi-model mode: separate printers for each model
+    shared_ptr<Printer> printer_linear;
+    shared_ptr<Printer> printer_exponential;
+    shared_ptr<Printer> printer_logistic;
 
     vector<int> m_fingerprint_organs;
+    
+    // Tumor growth model parameters
+    GrowthModelType m_growthModel; // selected growth model
+    double m_kg;        // growth rate parameter
+    double m_d;         // shrinkage rate parameter
+    double m_tumorSize; // current tumor size T(t)
+    double m_Tmax;      // carrying capacity (for logistic model)
+    double m_fractionalCells;  // Akkumulator für fraktionale Zellen
+    unsigned int m_tumorVesselID; // vessel where tumor releases cells
+    shared_ptr<RandomStream> distribute_randomly; // random stream for cell distribution
+    
+    // Multi-model mode: separate tracking for each model
+    double m_tumorSize_linear;
+    double m_tumorSize_exponential;
+    double m_tumorSize_logistic;
+    double m_fractionalCells_linear;
+    double m_fractionalCells_exponential;
+    double m_fractionalCells_logistic;
 
     // read in bloodcircuit data from the given file
     void ReadInBloodCircuit(string fileName);
@@ -99,8 +133,8 @@ private:
      */
     void InjectParticles(int numberOfParticles, int numberOfNanocollectors,
                         int numberOfNanolocators, int numberOfCancerCells,
-                        int numberOfTCells, shared_ptr<BloodVessel> bloodvessel, 
-                        int particleMode);
+                        int numberOfTumorDNA, int numberOfCancerHormone, int numberOfTCells,
+                        shared_ptr<BloodVessel> bloodvessel, int particleMode);
 
     void AddNanoparticleToVessel(int numberOfParticles,
                                  int numberOfNanocollectors,
@@ -123,6 +157,8 @@ private:
                          double detectionRadius, int streamID);
 
     void AddCancerCell(unsigned int vesselID, int streamID);
+    void AddTumorDNA(unsigned int vesselID, int streamID);
+    void AddCancerHormone(unsigned int vesselID, int streamID);
 
     void AddTCell(unsigned int vesselID, int streamID);
 
@@ -145,12 +181,30 @@ public:
     static string transitionsFile;
     static string fingerprintFile;
     
+    // Continuous CancerCell injection based on growth model
+    void ScheduleCancerCellInjection(GrowthModelType model, double kg, double d, 
+                                     double initialSize, double Tmax,
+                                     unsigned int vesselID, unsigned int simulationDuration);
+    
+    // Set separate printers for multi-model mode
+    void SetMultiModelPrinters(shared_ptr<Printer> linear, 
+                              shared_ptr<Printer> exponential, 
+                              shared_ptr<Printer> logistic);
+    
+    // Update method called at each time step to inject cells according to growth model
+    void UpdateCancerCellInjection(double dt);
+    
+    // Update method for multi-model mode (all three models in parallel)
+    void UpdateMultiModel(double currentTime);
+    
     /// The constructor setting up the BloodCircuit.
     BloodCircuit(unsigned int numberOfParticles, unsigned int numberOfCollectors,
                  unsigned int numberOfLocators, unsigned int injectionVessel,
                  shared_ptr<Printer> printer, unsigned int particleMode);
 
     BloodCircuit(unsigned int numberOfCancerCells,
+                 unsigned int numberOfTumorDNA,
+                 unsigned int numberOfCancerHormone,
                  unsigned int numberOfCarTCells, unsigned int numberOfTCells,
                  unsigned int injectionVessel, unsigned int detectionVessel, 
                  unsigned int injectionTime, shared_ptr<Printer> printer);
@@ -167,11 +221,12 @@ public:
                     unsigned int particleMode, bool isDeterministic);
 
     static shared_ptr<BloodCircuit>
-    CancerSimulation(unsigned int numCancerCells, unsigned int numCarTCells,
+    CancerSimulation(unsigned int numCancerCells, unsigned int numTumorDNA, unsigned int numCancerHormone, 
+                    unsigned int numCarTCells,
                      unsigned int numTCells, unsigned int simulationDuration,
                      unsigned int injectionTime, unsigned int injectionVessel,
                      unsigned int detectionVessel, bool isDeterministic,
-                     string simFile, string gwFile);
+                     string simFile, string gwFile, string inputFile);
     
     void PrintStatistics();
 
@@ -187,6 +242,13 @@ public:
         transitionsFile = transitions;
         fingerprintFile = fingerprints;
     }
+
+    //fin-start   
+    // ADDED THESE TWO LINES
+    //void ReleaseAldosterone();
+    //void ReleaseCortisol();
+    //fin_end
+
 };
 }; // namespace bloodcircuit
 #endif

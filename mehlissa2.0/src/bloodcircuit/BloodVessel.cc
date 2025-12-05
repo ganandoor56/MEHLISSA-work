@@ -19,6 +19,9 @@
 
 #include "BloodVessel.h"
 
+#include <algorithm>  // für std::clamp
+#include <random>     // für std::mt19937, std::normal_distribution
+
 namespace bloodcircuit {
 
 
@@ -68,12 +71,11 @@ shared_ptr<BloodVessel> BloodVessel::Step(uint64_t timeInS) {
             this->injection.m_injectionVessel = -1;
         }
     }
-
-    if (this->IsEmpty())
-        return nullptr;
-    else
         return shared_from_this();
+
 }
+
+
 
 Position BloodVessel::SetPosition(Position nbv, double distance, double angle,
                                 int bloodvesselType, double startPosZ) {
@@ -128,6 +130,21 @@ void BloodVessel::TranslateParticles() {
     loop++;
 }
 
+/**
+ * @brief Moves a particle within the blood vessel according to its velocity, direction, and random velocity offset.
+ *
+ * This function calculates the new position of a particle (`nb`) in the blood vessel segment indexed by `i`.
+ * The movement is influenced by the particle's delay, a random velocity offset, and the specified direction.
+ * The function updates the particle's position and time step, then checks if the particle has exceeded the vessel's length
+ * or certain z-coordinate boundaries depending on the vessel's angle.
+ *
+ * @param nb Shared pointer to the Particle to be moved.
+ * @param i Index of the bloodstream segment in which the particle is located.
+ * @param randVelocityOffset Random offset applied to the velocity (as a percentage).
+ * @param direction Direction of movement; true for forward, false for backward.
+ * @param dt Time step for the movement.
+ * @return true if the particle's new position exceeds the blood vessel's length or specified z-boundaries; false otherwise.
+ */
 bool BloodVessel::moveParticle(shared_ptr<Particle> nb, int i, int randVelocityOffset,
                               bool direction, double dt) {
     double distance = 0.0;
@@ -153,10 +170,28 @@ bool BloodVessel::moveParticle(shared_ptr<Particle> nb, int i, int randVelocityO
             (nbv.z > 2 && m_angle == 0));
 }
 
+/**
+ * @brief Translates the positions of particles within the blood vessel and handles interactions.
+ *
+ * This method performs the following operations for each simulation time step:
+ * - Iterates through all streams and particles in the blood vessel.
+ * - Handles interactions between CarTCells and other particles (CancerCells, TCells, and other CarTCells):
+ *   - If a CarTCell encounters a CancerCell or TCell within its detection radius, it may kill and remove the cell.
+ *   - CarTCells may also interact with other CarTCells.
+ * - Removes dead or flagged-for-deletion particles from the bloodstream.
+ * - Moves particles that have not already been translated by another vessel, and tracks those that reach the end of the vessel.
+ * - Collects statistics on the number of CarTCells and CancerCells present.
+ * - Prints the current state of particles and, if applicable, gateway vessel statistics.
+ *
+ * @param dt The time step in seconds for which to translate particle positions.
+ */
 void BloodVessel::TranslatePosition(double dt) {
     list<shared_ptr<Particle>> print;
     int numCarTCells = 0;
     int numCancerCells = 0;
+    int numTumorDNA = 0;
+    int numCancerHormone = 0; //fin
+
     // perform interaction between CarTCells and Cancer Cells
     for (int i = 0; i < m_numberOfStreams; i++) {
         for (uint j = 0; j < m_bloodstreams[i]->CountParticles(); j++) {
@@ -179,14 +214,14 @@ void BloodVessel::TranslatePosition(double dt) {
                         ctc->AddPossibleMitosis(nb2->particleType);
                         switch (nb2->particleType) {
                         case CancerCellType: {
-                            // cout << "Found CancerCell" << endl;
+                            cout << "Found CancerCell" << endl;
                             shared_ptr<CancerCell> cc = dynamic_pointer_cast<CancerCell>(nb2);
                             if (cc == NULL)
                                 continue;
                             double dist = CalcDistance(nb, nb2);
                             if (dist <= nb2->GetDetectionRadius()) {
                                 if (ctc->KillCancerCell() == true) {
-                                    // cout << "Killing CancerCell" << endl;
+                                     cout << "Killing CancerCell" << endl;
                                     cc->GetsDetected();
                                     m_bloodstreams[k]->RemoveParticle(nb2);
                                     l -= 1;
@@ -195,7 +230,7 @@ void BloodVessel::TranslatePosition(double dt) {
                             break;
                         }
                         case TCellType: {
-                            // cout << "Found TCell" << endl;
+                            cout << "Found TCell" << endl;
                             shared_ptr<TCell> tc = dynamic_pointer_cast<TCell>(nb2);
                             if (tc == NULL)
                                 continue;
@@ -211,7 +246,7 @@ void BloodVessel::TranslatePosition(double dt) {
                             break;
                         }
                         case CarTCellType: {
-                            // cout << "Found other CarTCell" << endl;
+                            cout << "Found other CarTCell" << endl;
                             shared_ptr<CarTCell> ctc2 = dynamic_pointer_cast<CarTCell>(nb2);
                             if (ctc2 == NULL)
                                 continue;
@@ -234,6 +269,25 @@ void BloodVessel::TranslatePosition(double dt) {
         }
     }
 
+    // fin
+    for (int i = 0; i < m_numberOfStreams; i++) {
+    for (uint j = 0; j < m_bloodstreams[i]->CountParticles(); j++) {
+        shared_ptr<Particle> nb = m_bloodstreams[i]->GetParticle(j);
+        auto np = std::dynamic_pointer_cast<Nanoparticle>(nb);
+        for (auto &entry : reachedEndMap) {
+    for (const shared_ptr<Particle> &botToTranspose : entry.second) {
+        auto np = std::dynamic_pointer_cast<Nanoparticle>(botToTranspose);
+        
+    }
+}
+        // Optional: Nach Bewegung
+        //if (moveParticle(nb, i, ...)) {
+          //  std::cout << "[CORTISOL] Particle ID " << nb->GetParticleID()
+            //          << " moved in vessel " << m_bloodvesselID << std::endl;
+        //}
+    }
+}
+
     // for every stream of the vessel
     for (int i = 0; i < m_numberOfStreams; i++) {
         // for every nanobot of the stream
@@ -247,12 +301,15 @@ void BloodVessel::TranslatePosition(double dt) {
             }
             if (nb->particleType == CancerCellType)
                 numCancerCells++;
-            shared_ptr<CancerCell> cc = dynamic_pointer_cast<CancerCell>(nb);
+                shared_ptr<CancerCell> cc = dynamic_pointer_cast<CancerCell>(nb);
+            if (nb->particleType == TumorDNAType) // <--- Typ ggf. anpassen!
+            numTumorDNA++;
+            if (nb->particleType == CancerHormoneType) numCancerHormone++;
             if (cc != NULL && cc->MustBeDeleted()) {
-                m_bloodstreams[i]->RemoveParticle(nb);
-                j -= 1;
-                continue;
-            }
+                        m_bloodstreams[i]->RemoveParticle(nb);
+                        j -= 1;
+                        continue;
+                    }
             // move only nanobots that have not already been translated by
             // another vessel
             if (nb->GetTimeStepInSeconds() < GlobalTimer::NowInSeconds()) {
@@ -269,8 +326,17 @@ void BloodVessel::TranslatePosition(double dt) {
         }
     }
     printer->PrintParticles(print, this->GetbloodvesselID());
-    if (m_isGatewayVessel == true || m_bloodvesselID == 1)
-        printer->PrintGateway(m_bloodvesselID, numCancerCells, numCarTCells);
+    //fin 
+    if (m_isGatewayVessel == true) {//  || m_bloodvesselID == 1
+            printer->PrintGateway(m_bloodvesselID, numCancerCells, numTumorDNA, numCancerHormone); //m_fingerPrintTimer
+            //LogHormoneCounts();
+            //cout << "Vessel " << m_bloodvesselID << " has " << numCancerCells
+             //    << " CancerCells, " << numTumorDNA << " TumorDNA and "
+               //  << numCancerHormone << " CancerHormone." << endl; //fin
+            
+
+
+    }
 }
 
 void BloodVessel::ChangeStream() {
@@ -340,6 +406,14 @@ bool BloodVessel::transposeParticle(shared_ptr<Particle> botToTranspose,
            rmp.z > 2;
 }
 
+/**
+ * @brief Determines if a transfer step is needed for the blood vessel.
+ *
+ * This method checks whether there are any entries in the reachedEndMap,
+ * indicating that a transfer step should be performed.
+ *
+ * @return true if a transfer step is needed; false otherwise.
+ */
 bool BloodVessel::NeedsTransferStep() {
     return reachedEndMap.size() > 0;
 }
@@ -397,6 +471,7 @@ void BloodVessel::TransferStep(list<shared_ptr<Particle>> reachedEnd,
     }
 
     printer->PrintParticles(print1, m_nextBloodVessel1->GetbloodvesselID());
+    
     if (m_nextBloodVessel2 != 0)
         printer->PrintParticles(print2, m_nextBloodVessel2->GetbloodvesselID());
 }
@@ -420,6 +495,13 @@ void BloodVessel::CheckParticleInteractions() {
 }
 
 // HELPER
+/**
+ * @brief Prints all particles contained within the blood vessel.
+ *
+ * Iterates through each bloodstream associated with this blood vessel,
+ * and for each particle in the bloodstream, prints its information using
+ * the printer object. The blood vessel's ID is included in the printout.
+ */
 void BloodVessel::PrintParticlesOfVessel() {
     for (uint j = 0; j < m_bloodstreams.size(); j++) {
         for (uint i = 0; i < m_bloodstreams[j]->CountParticles(); i++)
@@ -429,14 +511,27 @@ void BloodVessel::PrintParticlesOfVessel() {
 }
 
 void BloodVessel::initStreams() {
+    //std::cout << "[DEBUG] InitStreams for vessel " << m_bloodvesselID
+      //        << " with stream_definition_size=" << stream_definition_size << std::endl;
+    // ...
     int i;
     shared_ptr<Bloodstream> stream;
     for (i = 0; i < stream_definition_size; i++) {
+        //std::cout << "[DEBUG] VesselID: " << m_bloodvesselID
+         //     << ", Stream: " << i
+          //    << ", def0: " << stream_definition[i][0]
+            //  << ", def1: " << stream_definition[i][1]
+             // << ", def2: " << stream_definition[i][2]
+              //<< ", Angle: " << GetBloodVesselAngle()
+              //<< std::endl;
         stream = make_shared<Bloodstream>();
         stream->initBloodstream(m_bloodvesselID, i, stream_definition[i][0],
                                 stream_definition[i][1] / 10.0,
                                 stream_definition[i][2] / 10.0,
                                 GetBloodVesselAngle());
+                                //cout << "[DEBUG] Initialized stream " << i 
+                                  //   << " for vessel " << m_bloodvesselID 
+                                    // << std::endl;
         m_bloodstreams.push_back(stream);
     }
     m_numberOfStreams = stream_definition_size;
@@ -616,6 +711,147 @@ void BloodVessel::CheckDetect(list<shared_ptr<Particle>> nbToCheck) {
     }
 }
 
+//fin-start
+/*
+void BloodVessel::LogHormoneCounts()
+{
+    using std::list;
+    using std::map;
+    using std::string;
+
+    // --- Zeit und Sampling-Position bestimmen (2.0: GlobalTimer + Position)
+    const double now = GlobalTimer::NowInSeconds();
+    const Position receiver = //Receiver ist hier bei ID 100???
+        (m_bloodvesselID == 49) // || m_bloodvesselID == 103 todo!!!!!
+        ? GetStopPositionBloodVessel()   // bei Nebenniere am Gefäßende messen
+        : GetStartPositionBloodVessel(); // sonst am Gefäßanfang
+    const double radius = 4.0;           // Erfassungsradius (wie 1.0)
+
+    // Alle Partikel des Gefäßes einsammeln (2.0-Container)
+    list<std::shared_ptr<Particle>> allParticles = GetParticles();
+
+    // Arrival-Log vorbereiten
+    std::ostringstream arrivalFilename;
+    arrivalFilename << "run_" << m_runNumber
+                    << "_molecule_arrivals_v" << m_bloodvesselID << ".csv";
+    std::ofstream arrivalLog(arrivalFilename.str(), std::ios::app);
+
+    static std::map<int, bool> headerWrittenArrival;
+    if (!headerWrittenArrival[m_bloodvesselID]) {
+        arrivalLog << "ArrivalTime,ParticleID,HormoneType,ReleaseTime,Delay,X,Y,Z\n";
+        headerWrittenArrival[m_bloodvesselID] = true;
+    }
+
+    // Zähler (gesamt + ISI)
+    map<string, int> hormoneCounts;
+    map<string, int> isiCounts;
+
+    // Symbol/ISI-Definition wie 1.0
+    const int symbolDuration = 1;
+    const int currentSymbol  = static_cast<int>(now / symbolDuration);
+    const int isiSymbolSpan  = 5;
+
+    // --- Partikel durchgehen
+    for (const auto& p : allParticles)
+    {
+        // nur Nanopartikel (Hormone) betrachten
+        auto np = std::dynamic_pointer_cast<Nanoparticle>(p);
+        if (!np) continue;
+
+        // --- optionale Überlebenswahrscheinlichkeit in der V. cava (ID 91)
+        if (m_bloodvesselID == 91) {
+            const double timeDecayRate = 0.017;     // wie 1.0
+            const double survival = std::exp(-timeDecayRate * now);
+            // 2.0: Randomizer liefert U[0,1)
+            auto U = Randomizer::GetNewRandomStream(0.0, 1.0)->GetValue();
+            if (U > survival) continue;
+        }
+
+        // Hormon-Typ holen; falls nicht gesetzt -> "UNKNOWN"
+        const std::string hType = np->GetHormoneType().empty()
+                                ? std::string("UNKNOWN")
+                                : np->GetHormoneType();
+        hormoneCounts[hType]++;
+
+        // --- Ankunft in Sampling-Sphäre prüfen
+        const Position pos = np->GetPosition();
+        const double dx = pos.x - receiver.x;
+        const double dy = pos.y - receiver.y;
+        const double dz = pos.z - receiver.z;
+        const double dist = std::sqrt(dx*dx + dy*dy + dz*dz);
+
+        if (dist <= radius) {
+            const double releaseS = np->GetInjectionTimeSeconds(); // 2.0: Sekunden
+            const double delayS   = now - releaseS;
+
+            arrivalLog << now << "," << np->GetParticleID() << "," << hType << ","
+                       << releaseS << "," << delayS << ","
+                       << pos.x << "," << pos.y << "," << pos.z << "\n";
+
+            const int releaseSymbol = static_cast<int>(releaseS / symbolDuration);
+            if (releaseSymbol >= currentSymbol - isiSymbolSpan &&
+                releaseSymbol <  currentSymbol) {
+                isiCounts[hType]++;
+            }
+        }
+    }
+    arrivalLog.close();
+
+    // --- Konzentrationen (klinische Skalen) bestimmen
+    // Basierend auf Partikelzahlen -> Gefäßvolumen -> ng/L bzw. nmol/L
+    // (vereinfachtes, aber identisches Mapping wie in 1.0)
+    const double pi = 3.14159265358979323846;
+    // Zylindervolumen (L): radius [mm] = m_vesselWidth/2 * 10; length [mm] = L*10
+    const double r_mm  = (m_vesselWidth * 10.0) / 2.0;
+    const double L_mm  = GetbloodvesselLength() * 10.0;
+    const double V_l   = (pi * r_mm * r_mm * L_mm) * 1e-6;
+
+    // Partikel-spezifische Basismassen/-molen (wie 1.0, als Konstanten)
+    //auto particlesToAldo_ng = [&](int n){ return n * 3.6e-12 * 6.022e23 * 1e9; };
+    auto particlesToCort_nM = [&](int n){ return n * 1.0e-12 * 6.022e23 * 1e9; };
+
+    double concA = 0.0; // ng/L
+    double concC = 0.0; // nmol/L
+    {
+        //const int nA = hormoneCounts["ALDOSTERONE"];
+        const int nC = hormoneCounts["CORTISOL"];
+        //const double massA_ng = particlesToAldo_ng(nA);
+        const double molC_nM  = particlesToCort_nM(nC);
+        if (V_l > 0) {
+            //concA = massA_ng / V_l; // ng/L
+            concC = molC_nM / V_l;  // nmol/L
+        }
+    }
+
+    // --- kleine Mess-/Biovarianz: ±5%
+    {
+        static std::mt19937 gen(std::random_device{}());
+        std::normal_distribution<double> N1(1.0, 0.05);
+        concA *= std::clamp(N1(gen), 0.95, 1.05);
+        concC *= std::clamp(N1(gen), 0.95, 1.05);
+    }
+
+    // --- Summary-Log pro Gefäß
+    std::ostringstream sumFilename;
+    sumFilename << "run_" << m_runNumber
+                << "_molecule_log_v" << m_bloodvesselID << ".csv";
+    std::ofstream sumLog(sumFilename.str(), std::ios::app);
+
+    static std::map<int, bool> headerWrittenSum;
+    if (!headerWrittenSum[m_bloodvesselID]) {
+        sumLog << "Time,"
+               //<< "ALDOSTERONE,ALDOSTERONE_Conc_ng_per_L,ALDOSTERONE_ISI,"
+               << "CORTISOL,CORTISOL_Conc_nmol_per_L,CORTISOL_ISI\n";
+        headerWrittenSum[m_bloodvesselID] = true;
+    }
+    sumLog << now << ","
+           //<< hormoneCounts["ALDOSTERONE"] << "," << concA << "," << isiCounts["ALDOSTERONE"] << ","
+           << hormoneCounts["CORTISOL"]    << "," << concC << "," << isiCounts["CORTISOL"]    << "\n";
+    sumLog.close();
+}
+ */
+//fin-end
+
 bool BloodVessel::IsEmpty() {
     bool empty = true;
     for (int i = 0; i < m_numberOfStreams; i++)
@@ -759,6 +995,7 @@ int BloodVessel::CountCancerCells() {
         cancerCells += m_bloodstreams[i]->CountCancerCells();
     return cancerCells;
 }
+
 
 int BloodVessel::CountCarTCells() {
     int carTCells = 0;

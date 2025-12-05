@@ -28,6 +28,10 @@ namespace particles {
         m_delay = 1;          // 4.71 for ctDNA, 2.32 for LDL
         m_got_detected = 0;
         m_detectionRadius = 0;
+
+        //fin Initialisierung der Zusatzfelder
+         m_hormoneType = "";
+        m_injectionTimeSeconds = 0.0;
     }
 
     Nanoparticle::~Nanoparticle() {}
@@ -52,4 +56,6 @@ namespace particles {
 
     void Nanoparticle::GetsDetected() { this->m_got_detected++; }
 
+
 } // namespace particles
+

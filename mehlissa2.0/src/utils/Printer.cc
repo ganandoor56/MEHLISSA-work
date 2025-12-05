@@ -27,10 +27,16 @@ Printer::Printer(int particleMode) {
     output.open("csvNano.csv", ios::out | ios::trunc);
 }
 
-Printer::Printer(int particleMode, string simFile, string gwFile) {
+Printer::Printer(int particleMode, string simFile, string gwFile, string inputFile) {
     particlePrintMode = particleMode;
     output.open(simFile, ios::out | ios::trunc);
     gwOutput.open(gwFile, ios::out | ios::trunc);
+    inputLog.open(inputFile, ios::out | ios::trunc);
+    
+    // Write CSV header for input log
+    if (inputLog.is_open()) {
+        inputLog << "Time,VesselID,NumberOfCells\n";
+    }
 }
 
 Printer::~Printer() {
@@ -40,13 +46,24 @@ Printer::~Printer() {
         gwOutput.flush();
         gwOutput.close();
     }
+    if (inputLog.is_open()) {
+        inputLog.flush();
+        inputLog.close();
+    }
+}
+
+void Printer::LogCancerCellInjection(double time, int vesselID, int numberOfCells) {
+    if (inputLog.is_open()) {
+        inputLog << time << "," << vesselID << "," << numberOfCells << "\n";
+        inputLog.flush(); // Ensure immediate write
+    }
 }
 
 void Printer::PrintGateway(int vesselID, int cancerCellNumber,
-                                 int carTCellNumber) {
+                                 int tumorDNANumber, int cancerHormoneNumber) {
     double m_start = GlobalTimer::NowInSeconds(); // TODO
     gwOutput << vesselID << "," << m_start << "," << cancerCellNumber << ","
-             << carTCellNumber << "\n";
+             << tumorDNANumber << "," << cancerHormoneNumber << "\n";
 }
 
 void Printer::PrintParticle(shared_ptr<Particle> n, int vesselID) {
@@ -114,4 +131,4 @@ void Printer::PrintInTerminal(vector<shared_ptr<Bloodstream>> streamsOfVessel,
         cout << "----------------------" << endl;
     }
 }
-} // namespace particles
+} // namespace utils

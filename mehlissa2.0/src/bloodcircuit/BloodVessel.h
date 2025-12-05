@@ -203,6 +203,20 @@ private:
     void CheckFingerprintRelease();
 
     void CheckParticleInteractions();
+    
+    /*In 1.0 wurde über Simulator::Schedule(...) geloggt; in 2.0 steuern wir das Logging
+     selbst und speichern dafür den letzten Log-Zeitpunkt. Außerdem brauchen wir Speicher 
+     für das optionale 1D-Diffusionsgitter sowie eine „Run-Nummer“ für Dateinamen.*/
+    // Laufnummer der Simulation für Log-Dateien
+    int m_runNumber = 0;
+
+    // internes Sampling-Intervall (Sekunden) – letzter Logzeitpunkt
+    double m_lastLogS = -1.0;
+
+    // Einfache 1D-Diffusion (nur an Nebennieren-Gefäßen genutzt)
+    bool m_diffusionInitialized = false;
+    //std::vector<double> m_C_A; // Aldosteron-Konzentrationsprofil
+    std::vector<double> m_C_C; // Cortisol-Konzentrationsprofil
 
 public:
     /**
@@ -369,6 +383,13 @@ public:
                               int numberOfCarTCells);
 
     void ExchangeParticles(std::vector<shared_ptr<Particle>> newBots);
+        
+    //Pro-Sekunden-Logging der Hormonpartikel (Sampling-Sites)
+    //void LogHormoneCounts();
+
+    //Optional: Laufnummer für Dateinamen (bleibt 0, wenn nicht gesetzt)
+    inline void SetRunNumber(int run) { m_runNumber = run; }
+
 };
 }; // namespace bloodcircuit
 #endif

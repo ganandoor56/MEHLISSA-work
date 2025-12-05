@@ -19,9 +19,12 @@
 
 #include "CancerCell.h"
 
+
+//fin todo: make use of it!! make 3 different types
 namespace particles {
 
 CancerCell::CancerCell() {
+    //printf("Creating CancerCell blub\n");
     particleType = CancerCellType;
     double default_nanobot_size = 0.000004702; // 47.02 nm
     m_length = 0.0011500; // 11.5 mum
@@ -31,6 +34,11 @@ CancerCell::CancerCell() {
     m_detectionRadius = 0.0000001;
     m_mitosisTime = 3456000;
     m_mitosisCounter = m_mitosisTime;
+    
+    // Initialize growth model parameters (default values)
+    m_kg = 2.0;
+    m_d = 0.01;
+    m_tumorSize = 5.0;
 }
 
 CancerCell::~CancerCell() {}
@@ -38,4 +46,22 @@ CancerCell::~CancerCell() {}
 bool CancerCell::MustBeDeleted() { return m_got_detected > 0; }
 
 void CancerCell::SetDelay(double value) {}
+
+// Model 2: Linear growth with first-order shrinkage
+void CancerCell::SetGrowthParameters(double kg, double d, double initialSize) {
+    m_kg = kg;
+    m_d = d;
+    m_tumorSize = initialSize;
+}
+
+double CancerCell::GetTumorSize() const {
+    return m_tumorSize;
+}
+
+// Calculate injection rate: dT/dt = kg - d*T
+double CancerCell::CalculateInjectionRate(double currentTime) {
+    // For linear model: dT/dt = kg - d*T
+    double dTdt = m_kg - (m_d * m_tumorSize);
+    return (dTdt > 0) ? dTdt : 0.0; // No negative injection rates
+}
 } // namespace particles

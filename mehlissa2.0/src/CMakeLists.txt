@@ -13,15 +13,17 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fopenmp -g")
 find_package(Boost COMPONENTS program_options REQUIRED)
 find_package(OpenMP REQUIRED)
 add_library(MehlissaLib 
-  bloodcircuit/BloodCircuit.cc  bloodcircuit/BloodCircuit.h
+  bloodcircuit/BloodCircuit.cc  bloodcircuit/BloodCircuit.h 
   bloodcircuit/Bloodstream.cc  bloodcircuit/Bloodstream.h
-  bloodcircuit/BloodVessel.cc  bloodcircuit/BloodVessel.h
+  bloodcircuit/BloodVessel.cc  bloodcircuit/BloodVessel.h 
   particles/CancerCell.cc  particles/CancerCell.h
   particles/CarTCell.cc  particles/CarTCell.h
   particles/TCell.cc  particles/TCell.h
   particles/Particle.cc  particles/Particle.h
   particles/Nanocollector.cc  particles/Nanocollector.h
   particles/Nanolocator.cc  particles/Nanolocator.h
+  particles/TumorDNA.cc      particles/TumorDNA.h
+  particles/CancerHormone.cc  particles/CancerHormone.h
   particles/Nanoparticle.cc  particles/Nanoparticle.h
   utils/GlobalTimer.cc  utils/GlobalTimer.h
   utils/IDCounter.cc  utils/IDCounter.h

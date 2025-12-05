@@ -35,6 +35,11 @@ private:
     double m_delay;     // factor for changed travelling  speed
     int m_got_detected; // counts up if particle was detected by nanobot
     double m_detectionRadius;
+    
+    // Model 2: Linear growth with first-order shrinkage (dT/dt = kg - d*T)
+    double m_kg;        // growth rate parameter (kg)
+    double m_d;         // shrinkage rate parameter (d)
+    double m_tumorSize; // current tumor size T(t)
 
 public:
     CancerCell();
@@ -52,6 +57,11 @@ public:
      * Only the delay calculated in the constructor is used.
      */
     void SetDelay(double value);
+    
+    // Linear Growth Model (Model 2: dT/dt = kg - d*T)
+    void SetGrowthParameters(double kg, double d, double initialSize);
+    double GetTumorSize() const;
+    double CalculateInjectionRate(double currentTime); // returns dT/dt at time t
 };
 }; // namespace particles
 #endif

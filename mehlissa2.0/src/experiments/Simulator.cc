@@ -52,6 +52,10 @@ int Simulator::Simulate(uint64_t numberOfSeconds) {
 int Simulator::SimulateSequential(uint64_t numberOfSeconds) {
     while(m_nextSteps.size() > 0 && GlobalTimer::NowInSeconds() <= numberOfSeconds) {
         cout << GlobalTimer::NowInSeconds() << "s" << endl;
+        
+        // Update CancerCell injection based on growth model
+        m_circuit->UpdateCancerCellInjection(m_timeStep);
+        
         for (auto s : m_nextSteps)
             m_currentSteps.push_back(s);
         m_nextSteps.clear();
@@ -61,6 +65,11 @@ int Simulator::SimulateSequential(uint64_t numberOfSeconds) {
 
         while(m_currentSteps.size() > 0) {
             shared_ptr<BloodVessel> bv = m_currentStepsSafePop();
+             if (!bv) {
+                std::cerr << "[ERROR] BloodVessel pointer is nullptr at time " << GlobalTimer::NowInSeconds() << "s" << std::endl;
+                continue;
+                }
+            // cout << "s";
             shared_ptr<BloodVessel> bv_next = bv->Step(GlobalTimer::NowInSeconds());
             // if (bv_next != nullptr)
                 // m_nextSteps.push_back(bv_next);

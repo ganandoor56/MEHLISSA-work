@@ -36,3 +36,4 @@ build_lib(
     ${libwifi}
     ${libnetwork}
 )
+add_subdirectory(examples)

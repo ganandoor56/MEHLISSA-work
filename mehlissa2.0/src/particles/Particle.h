@@ -51,7 +51,10 @@ enum ParticleType {
     CarTCellType,
     TCellType,
     ContainerParticleType,
-    SwitchableParticleType
+    SwitchableParticleType,
+    TumorDNAType,
+    CancerHormoneType
+
 };
 
 class Particle {

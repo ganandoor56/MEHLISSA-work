@@ -41,7 +41,7 @@ int main (int argc, char *argv[])
         //Particle Mode - Set mode to one if you want to simulate ldl particles,
         //and to two if you want so simulate liquid biopsy.
         //See BloodCircuit.cc Line 197ff for the setup of both scenarios
-        int particleMode;
+        int particleMode = 6; // fin
         bool isDeterministic;
         string networkFile;
         string transitionsFile;
@@ -59,10 +59,10 @@ int main (int argc, char *argv[])
         po::options_description desc("Allowed options");
         desc.add_options()
             //("help", "produce help message") // TODO: add help message
-            ("simulationStep", po::value<double>(&simStep)->default_value(1), "simulationStep")
-            ("simulationDuration", po::value<int>(&simulationDuration)->default_value(10), "simulationDuration")
+            ("simulationStep", po::value<double>(&simStep)->default_value(1), "simulationStep") //set it to 0.1 for more precise simulation
+            ("simulationDuration", po::value<int>(&simulationDuration)->default_value(500), "simulationDuration")
             ("numOfParticles", po::value<int>(&numOfParticles)->default_value(10), "numOfParticles")
-            ("numOfCollectors", po::value<int>(&numOfCollectors)->default_value(100), "numOfCollectors")
+            ("numOfCollectors", po::value<int>(&numOfCollectors)->default_value(100), "numOfCollectors") // no need
             ("numOfLocators", po::value<int>(&numOfLocators)->default_value(0), "numOfLocators")
             ("particleMode", po::value<int>(&particleMode)->default_value(0), "particleMode")
             ("injectionVessel", po::value<int>(&injectionVessel)->default_value(1), "injectionVessel")
